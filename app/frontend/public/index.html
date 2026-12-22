@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NSTC Exam Registration</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/index.html">
+        <span class="logo">NSTC</span>
+        <span><strong>NSTC Exam Registration</strong><small>National Scholastic Test Centre</small></span>
+      </a>
+      <nav>
+        <a href="/index.html">Home</a>
+        <a href="/register.html">Register</a>
+        <a href="/status.html">Check Status</a>
+        <a href="/admin.html">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Register for the NSTC test</h1>
+      <p>Choose an exam session and a test centre near you, fill in your details and get your registration number at once.
+        Your roll number slip is issued after your fee is verified.</p>
+      <a class="btn gold" href="/register.html" data-testid="cta-register">Register now</a>
+      <a class="btn" href="/status.html">Check my status</a>
+    </section>
+
+    <h2>Exam sessions</h2>
+    <div class="grid" id="sessions" data-testid="sessions"><p class="meta">Loading sessions...</p></div>
+
+    <h2>Test centres</h2>
+    <div class="grid" id="centres" data-testid="centres"><p class="meta">Loading centres...</p></div>
+  </main>
+
+  <footer>NSTC Exam Registration &middot; 3-tier DevOps project &middot; <span id="version"></span></footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>
