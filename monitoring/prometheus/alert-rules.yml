@@ -1,0 +1,56 @@
+groups:
+  - name: nstc-alerts
+    rules:
+      - alert: WebsiteDown
+        expr: probe_success{job="website"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "NSTC website is down ({{ $labels.instance }})"
+          description: "The HTTP check of {{ $labels.instance }} has failed for more than 1 minute."
+
+      - alert: BackendDown
+        expr: up{job="nstc-backend"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "NSTC API is not answering"
+          description: "Prometheus cannot scrape the backend /metrics endpoint."
+
+      - alert: ServerDown
+        expr: up{job="node"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Server {{ $labels.server }} is down"
+          description: "node-exporter on {{ $labels.instance }} is unreachable."
+
+      - alert: HighCpuUsage
+        expr: 100 - (avg by (server) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 80
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "High CPU on {{ $labels.server }}"
+          description: "CPU usage is {{ printf \"%.0f\" $value }}% (over 80% for 2 minutes)."
+
+      - alert: HighMemoryUsage
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "High memory on {{ $labels.server }}"
+          description: "Memory usage is {{ printf \"%.0f\" $value }}%."
+
+      - alert: HighApiErrorRate
+        expr: sum(rate(http_requests_total{job="nstc-backend",status=~"5.."}[5m])) / sum(rate(http_requests_total{job="nstc-backend"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 5% of API requests are failing"
+
+      - alert: SlowApi
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="nstc-backend"}[5m]))) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "API p95 response time is over 1 second"
