@@ -1,0 +1,64 @@
+# Prometheus + Alertmanager + Blackbox + Grafana on the dedicated monitoring server.
+- name: Copy the monitoring stack
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../monitoring/"
+    dest: /opt/monitoring/
+    mode: "0644"
+    directory_mode: "0755"
+
+- name: Write the Prometheus scrape config with the real server IPs
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /opt/monitoring/prometheus/prometheus.yml
+    mode: "0644"
+  register: prom_conf
+
+- name: Download the community "Node Exporter Full" dashboard
+  ansible.builtin.get_url:
+    url: https://grafana.com/api/dashboards/1860/revisions/37/download
+    dest: /opt/monitoring/grafana/dashboards/node-exporter-full.json
+    mode: "0644"
+    force: false
+
+- name: Point that dashboard at our Prometheus data source
+  ansible.builtin.replace:
+    path: /opt/monitoring/grafana/dashboards/node-exporter-full.json
+    regexp: '\$\{DS_PROMETHEUS\}'
+    replace: prometheus
+
+- name: Write the Grafana password file for Compose
+  ansible.builtin.copy:
+    dest: /opt/monitoring/.env
+    content: |
+      GRAFANA_ADMIN_PASSWORD={{ grafana_admin_pw }}
+      PROMETHEUS_IMAGE={{ prometheus_image }}
+      ALERTMANAGER_IMAGE={{ alertmanager_image }}
+      GRAFANA_IMAGE={{ grafana_image }}
+      BLACKBOX_IMAGE={{ blackbox_image }}
+    mode: "0600"
+  no_log: true
+
+- name: Start the monitoring stack
+  community.docker.docker_compose_v2:
+    project_src: /opt/monitoring
+    state: present
+    pull: missing
+    remove_orphans: true
+
+- name: Reload Prometheus when its config changed
+  when: prom_conf.changed
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9090/-/reload
+    method: POST
+  register: reload
+  until: reload.status == 200
+  retries: 10
+  delay: 3
+
+- name: Wait for Grafana
+  ansible.builtin.uri:
+    url: http://127.0.0.1:3000/api/health
+  register: grafana
+  until: grafana.status == 200
+  retries: 30
+  delay: 5

@@ -1,0 +1,26 @@
+# Metric exporters on every server, scraped by Prometheus on the monitoring server.
+- name: Run node-exporter (CPU, memory, disk, network of the host)
+  community.docker.docker_container:
+    name: node-exporter
+    image: "{{ node_exporter_image }}"
+    restart_policy: unless-stopped
+    network_mode: host
+    pid_mode: host
+    command: ["--path.rootfs=/host"]
+    volumes: ["/:/host:ro,rslave"]
+
+- name: Run cAdvisor (health and usage of every container)
+  community.docker.docker_container:
+    name: cadvisor
+    image: "{{ cadvisor_image }}"
+    restart_policy: unless-stopped
+    privileged: true
+    devices: ["/dev/kmsg"]
+    published_ports: ["{{ cadvisor_port }}:8080"]
+    command: ["--docker_only=true", "--housekeeping_interval=15s"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro

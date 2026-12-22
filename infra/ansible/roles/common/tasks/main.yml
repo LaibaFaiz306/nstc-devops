@@ -1,0 +1,81 @@
+- name: Wait until cloud-init has finished
+  ansible.builtin.command: cloud-init status --wait
+  changed_when: false
+
+- name: Set the hostname
+  ansible.builtin.hostname:
+    name: "{{ project }}-{{ inventory_hostname }}"
+
+- name: Set the time zone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, gnupg, git, jq, unzip, htop, python3-docker, python3-requests, rsync, acl]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check for AWS CLI v2
+  ansible.builtin.stat:
+    path: /usr/local/bin/aws
+  register: awscli
+
+- name: Install AWS CLI v2
+  when: not awscli.stat.exists
+  block:
+    - name: Download AWS CLI
+      ansible.builtin.get_url:
+        url: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+        dest: /tmp/awscliv2.zip
+        mode: "0644"
+    - name: Unpack AWS CLI
+      ansible.builtin.unarchive:
+        src: /tmp/awscliv2.zip
+        dest: /tmp
+        remote_src: true
+    - name: Run the AWS CLI installer
+      ansible.builtin.command: /tmp/aws/install
+      args:
+        creates: /usr/local/bin/aws
+
+- name: Create the DevOps operator group
+  ansible.builtin.group:
+    name: "{{ devops_user }}"
+
+- name: Create the DevOps operator user
+  ansible.builtin.user:
+    name: "{{ devops_user }}"
+    group: "{{ devops_user }}"
+    groups: [sudo]
+    append: true
+    shell: /bin/bash
+    comment: NSTC DevOps operator
+
+- name: Create the operator's .ssh folder
+  ansible.builtin.file:
+    path: "/home/{{ devops_user }}/.ssh"
+    state: directory
+    owner: "{{ devops_user }}"
+    group: "{{ devops_user }}"
+    mode: "0700"
+
+- name: Give the operator the same SSH key as ubuntu
+  ansible.builtin.copy:
+    src: /home/ubuntu/.ssh/authorized_keys
+    dest: "/home/{{ devops_user }}/.ssh/authorized_keys"
+    remote_src: true
+    owner: "{{ devops_user }}"
+    group: "{{ devops_user }}"
+    mode: "0600"
+
+- name: Let the operator use sudo without a password
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ devops_user }}"
+    content: "{{ devops_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: Turn on unattended security upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
