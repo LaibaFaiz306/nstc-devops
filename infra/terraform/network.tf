@@ -89,6 +89,15 @@ resource "aws_security_group" "app" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
+  # Outbound to the internet: the ECS task uses only this group and must reach
+  # ECR (image pull) and SSM Parameter Store (secrets).
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
   tags = { Name = "${var.project}-app" }
 }
 
