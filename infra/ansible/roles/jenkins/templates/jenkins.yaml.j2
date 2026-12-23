@@ -13,9 +13,7 @@ jenkins:
   authorizationStrategy:
     loggedInUsersCanDoAnything:
       allowAnonymousRead: false
-  crumbIssuer:
-    standard:
-      excludeClientIPFromCrumb: true
+  # CSRF protection stays on: current Jenkins always enables the default crumb issuer.
   globalNodeProperties:
     - envVars:
         env:
