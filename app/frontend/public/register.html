@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register | NSTC Exam Registration</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/index.html">
+        <span class="logo">NSTC</span>
+        <span><strong>NSTC Exam Registration</strong><small>National Scholastic Test Centre</small></span>
+      </a>
+      <nav>
+        <a href="/index.html">Home</a>
+        <a href="/register.html">Register</a>
+        <a href="/status.html">Check Status</a>
+        <a href="/admin.html">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Applicant registration</h1>
+
+    <div id="result" class="hidden" data-testid="result"></div>
+
+    <form id="reg-form" class="panel" novalidate data-testid="reg-form">
+      <div class="row">
+        <div>
+          <label for="fullName">Full name</label>
+          <input id="fullName" name="fullName" required maxlength="80" autocomplete="name">
+        </div>
+        <div>
+          <label for="fatherName">Father's name</label>
+          <input id="fatherName" name="fatherName" required maxlength="80">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="cnic">CNIC / B-Form number</label>
+          <input id="cnic" name="cnic" required placeholder="12345-1234567-1" maxlength="15">
+          <div class="hint">With dashes: 5 digits - 7 digits - 1 digit</div>
+        </div>
+        <div>
+          <label for="phone">Mobile number</label>
+          <input id="phone" name="phone" required placeholder="0300-1234567" maxlength="12" autocomplete="tel">
+        </div>
+      </div>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required maxlength="120" autocomplete="email">
+
+      <div class="row">
+        <div>
+          <label for="sessionId">Exam session</label>
+          <select id="sessionId" name="sessionId" required><option value="">Loading...</option></select>
+        </div>
+        <div>
+          <label for="centreId">Test centre</label>
+          <select id="centreId" name="centreId" required><option value="">Loading...</option></select>
+        </div>
+      </div>
+      <label for="category">Subject group</label>
+      <select id="category" name="category" required><option value="">Loading...</option></select>
+
+      <div id="errors" class="hidden" data-testid="errors"></div>
+      <p><button class="btn" type="submit" id="submit-btn" data-testid="submit">Submit registration</button></p>
+    </form>
+  </main>
+
+  <footer>NSTC Exam Registration &middot; 3-tier DevOps project</footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/register.js"></script>
+</body>
+</html>
