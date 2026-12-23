@@ -1,0 +1,56 @@
+# Runs all three tiers together:  docker compose up -d --build   ->  http://localhost:8080
+# The same file also runs the images from ECR:  REGISTRY=<ecr-url> TAG=<n> docker compose up -d --no-build
+name: nstc
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nstc
+      POSTGRES_USER: nstc
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-nstc_local_only}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nstc -d nstc"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend-net]
+
+  backend:
+    image: ${REGISTRY:-nstc}/nstc-backend:${TAG:-latest}
+    build: ./app/backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_NAME: nstc
+      DB_USER: nstc
+      DB_PASSWORD: ${DB_PASSWORD:-nstc_local_only}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-local-admin-token}
+      APP_VERSION: ${TAG:-local}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend-net, frontend-net]
+
+  frontend:
+    image: ${REGISTRY:-nstc}/nstc-frontend:${TAG:-latest}
+    build: ./app/frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:3000
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      - backend
+    networks: [frontend-net]
+
+volumes:
+  pgdata:
+
+# The database is only on backend-net, so the frontend container cannot reach it directly.
+networks:
+  backend-net:
+  frontend-net:
