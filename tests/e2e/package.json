@@ -1,0 +1,12 @@
+{
+  "name": "nstc-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright UI tests for the NSTC exam registration app",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}
