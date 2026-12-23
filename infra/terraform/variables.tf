@@ -23,13 +23,13 @@ variable "admin_cidr" {
 variable "cicd_instance_type" {
   description = "Jenkins + SonarQube + Docker builds"
   type        = string
-  default     = "t3.large"
+  default     = "m7i-flex.large"
 }
 
 variable "app_instance_type" {
   description = "Minikube cluster running the application"
   type        = string
-  default     = "t3.medium"
+  default     = "c7i-flex.large"
 }
 
 variable "monitoring_instance_type" {
