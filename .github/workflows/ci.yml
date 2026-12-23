@@ -51,13 +51,10 @@ jobs:
       - name: Build ${{ matrix.image }} image
         run: docker build -t nstc/nstc-${{ matrix.image }}:ci app/${{ matrix.image }}
       - name: Trivy - fail on fixable CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@0.29.0
-        with:
-          image-ref: nstc/nstc-${{ matrix.image }}:ci
-          severity: CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image --severity CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress nstc/nstc-${{ matrix.image }}:ci
 
   e2e:
     name: E2E tests (Playwright)
