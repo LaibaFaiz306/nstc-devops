@@ -1,5 +1,5 @@
 # Presentation tier: static site served by an unprivileged Nginx (runs as non-root on port 8080)
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM nginxinc/nginx-unprivileged:mainline-alpine
 
 LABEL org.opencontainers.image.title="nstc-frontend" \
       org.opencontainers.image.description="NSTC exam registration - web frontend"
