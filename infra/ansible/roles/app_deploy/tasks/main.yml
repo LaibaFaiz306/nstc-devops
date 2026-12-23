@@ -1,0 +1,86 @@
+# Puts the app secrets and deploy files on the app server and, if images are already in ECR,
+# starts the Docker Compose copy of the app on port 8080.
+- name: Folder for app secrets
+  ansible.builtin.file:
+    path: /etc/nstc
+    state: directory
+    owner: root
+    group: ubuntu
+    mode: "0750"
+
+- name: Write the app secrets (used by Kubernetes and Compose)
+  ansible.builtin.copy:
+    dest: /etc/nstc/secrets.env
+    content: |
+      DB_PASSWORD={{ db_password }}
+      ADMIN_TOKEN={{ admin_token }}
+    owner: root
+    group: ubuntu
+    mode: "0640"
+  no_log: true
+
+- name: Deploy folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+  loop: [/opt/nstc, /opt/nstc/compose, /opt/nstc/k8s, /opt/nstc/scripts]
+
+- name: Copy the Kubernetes manifests and deploy scripts
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../{{ item }}/"
+    dest: "/opt/nstc/{{ item }}/"
+    owner: ubuntu
+    group: ubuntu
+    mode: preserve
+  loop: [k8s, scripts]
+
+- name: Make the scripts executable
+  ansible.builtin.shell: chmod 0755 /opt/nstc/scripts/*.sh
+  changed_when: false
+
+- name: Copy the Compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../docker-compose.yml"
+    dest: /opt/nstc/compose/docker-compose.yml
+    owner: ubuntu
+    group: ubuntu
+    mode: "0644"
+
+- name: Write the Compose settings
+  ansible.builtin.copy:
+    dest: /opt/nstc/compose/.env
+    content: |
+      REGISTRY={{ ecr_registry }}
+      TAG=latest
+      WEB_PORT=8080
+      DB_PASSWORD={{ db_password }}
+      ADMIN_TOKEN={{ admin_token }}
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+  no_log: true
+
+- name: Check whether images exist in ECR yet
+  become_user: ubuntu
+  ansible.builtin.command: >
+    aws ecr describe-images --region {{ aws_region }} --repository-name nstc-backend --image-ids imageTag=latest
+  register: ecr_latest
+  failed_when: false
+  changed_when: false
+
+- name: Start the Compose deployment from ECR images
+  when: ecr_latest.rc == 0
+  become_user: ubuntu
+  ansible.builtin.command: /opt/nstc/scripts/deploy-compose.sh {{ ecr_registry }} latest
+  changed_when: true
+
+- name: Deploy to Kubernetes from ECR images
+  when: ecr_latest.rc == 0
+  become_user: ubuntu
+  ansible.builtin.command: /opt/nstc/scripts/deploy-k8s.sh {{ ecr_registry }} latest
+  environment:
+    AWS_REGION: "{{ aws_region }}"
+  changed_when: true

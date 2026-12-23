@@ -1,0 +1,45 @@
+# Configures every server from scratch. Run: scripts/run-ansible.sh
+# Values from Terraform (IPs, registry, passwords) come from secrets/terraform-vars.yml.
+
+- name: Base setup for all servers
+  hosts: all
+  become: true
+  vars_files: ["{{ playbook_dir }}/../../secrets/terraform-vars.yml"]
+  roles:
+    - common
+    - docker
+    - exporters
+
+- name: CI/CD server (SonarQube + Jenkins)
+  hosts: cicd
+  become: true
+  vars_files: ["{{ playbook_dir }}/../../secrets/terraform-vars.yml"]
+  roles:
+    - sonarqube
+    - jenkins
+
+- name: Application server (Minikube + Docker Compose)
+  hosts: app
+  become: true
+  vars_files: ["{{ playbook_dir }}/../../secrets/terraform-vars.yml"]
+  roles:
+    - minikube
+    - app_deploy
+
+- name: Monitoring server (Prometheus + Grafana + Alertmanager)
+  hosts: monitoring
+  become: true
+  vars_files: ["{{ playbook_dir }}/../../secrets/terraform-vars.yml"]
+  roles:
+    - monitoring
+
+- name: Allow Jenkins to deploy to the application server
+  hosts: app
+  become: true
+  vars_files: ["{{ playbook_dir }}/../../secrets/terraform-vars.yml"]
+  tasks:
+    - name: Authorise the Jenkins deploy key for the ubuntu user
+      ansible.posix.authorized_key:
+        user: ubuntu
+        key: "{{ hostvars['cicd'].jenkins_deploy_pubkey }}"
+        comment: jenkins-deploy
