@@ -1,0 +1,14 @@
+configuration-as-code
+job-dsl
+workflow-aggregator
+pipeline-stage-view
+git
+github
+credentials-binding
+ssh-agent
+timestamper
+junit
+htmlpublisher
+ws-cleanup
+ansicolor
+prometheus
