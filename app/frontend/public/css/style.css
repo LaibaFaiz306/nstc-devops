@@ -1,0 +1,100 @@
+:root {
+  --green: #0b5d3b;
+  --green-dark: #08452c;
+  --gold: #d4a017;
+  --bg: #f4f7f5;
+  --card: #ffffff;
+  --text: #1d2a24;
+  --muted: #5f6f67;
+  --line: #dde5e0;
+  --danger: #b42318;
+  --ok: #067647;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+header.top {
+  background: var(--green);
+  color: #fff;
+  border-bottom: 4px solid var(--gold);
+}
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: .75rem; color: #fff; text-decoration: none; padding: .9rem 0; }
+.brand .logo {
+  width: 42px; height: 42px; border-radius: 50%; background: var(--gold); color: var(--green-dark);
+  display: grid; place-items: center; font-weight: 800; font-size: .85rem;
+}
+.brand strong { display: block; font-size: 1.1rem; }
+.brand small { opacity: .85; }
+nav a { color: #fff; text-decoration: none; margin-left: 1.1rem; font-weight: 500; opacity: .9; }
+nav a:hover, nav a.active { opacity: 1; border-bottom: 2px solid var(--gold); }
+
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 1.25rem; }
+main.wrap { padding-top: 2rem; padding-bottom: 3rem; }
+
+.hero { background: var(--card); border-radius: var(--radius); padding: 2rem; border: 1px solid var(--line); }
+.hero h1 { margin: 0 0 .5rem; color: var(--green-dark); }
+.hero p { color: var(--muted); max-width: 640px; }
+
+h2 { color: var(--green-dark); margin-top: 2rem; }
+
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
+.card h3 { margin: 0 0 .35rem; font-size: 1.05rem; }
+.card .meta { color: var(--muted); font-size: .9rem; }
+
+.badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.badge.open, .badge.CONFIRMED { background: #dcfae6; color: var(--ok); }
+.badge.closed { background: #fee4e2; color: var(--danger); }
+.badge.PENDING { background: #fef0c7; color: #93370d; }
+
+.btn {
+  display: inline-block; background: var(--green); color: #fff; border: 0; border-radius: 8px;
+  padding: .65rem 1.2rem; font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: var(--green-dark); }
+.btn.gold { background: var(--gold); color: var(--green-dark); }
+.btn.small { padding: .35rem .7rem; font-size: .85rem; }
+.btn.danger { background: var(--danger); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+form.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; max-width: 720px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+label { display: block; font-weight: 600; margin: .8rem 0 .3rem; font-size: .92rem; }
+input, select {
+  width: 100%; padding: .6rem .7rem; border: 1px solid #c6d2cb; border-radius: 7px; font-size: 1rem; background: #fff;
+}
+input:focus, select:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+.hint { color: var(--muted); font-size: .82rem; }
+
+.alert { border-radius: 8px; padding: .9rem 1rem; margin: 1rem 0; }
+.alert.error { background: #fee4e2; color: var(--danger); }
+.alert.success { background: #dcfae6; color: var(--ok); }
+.alert ul { margin: .3rem 0 0 1.1rem; padding: 0; }
+.hidden { display: none !important; }
+
+table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+th, td { text-align: left; padding: .6rem .7rem; border-bottom: 1px solid var(--line); font-size: .9rem; }
+th { background: #eef3f0; color: var(--green-dark); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
+.stat { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--gold); border-radius: var(--radius); padding: 1rem; }
+.stat b { font-size: 1.8rem; display: block; color: var(--green-dark); }
+
+.slip { border: 2px dashed var(--green); }
+
+footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 2rem 0; }
+
+@media (max-width: 640px) {
+  .row, .stats { grid-template-columns: 1fr; }
+  nav a { margin-left: .7rem; }
+}

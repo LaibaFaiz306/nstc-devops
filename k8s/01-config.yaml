@@ -1,0 +1,15 @@
+# Non-secret settings shared by the backend and frontend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nstc-config
+  namespace: nstc
+data:
+  DB_HOST: postgres.nstc.svc.cluster.local
+  DB_PORT: "5432"
+  DB_NAME: nstc
+  DB_USER: nstc
+  BACKEND_URL: http://backend.nstc.svc.cluster.local:3000
+# The Secret "nstc-secrets" (DB_PASSWORD, ADMIN_TOKEN) is created at deploy time by
+# scripts/deploy-k8s.sh from /etc/nstc/secrets.env on the server, so no secret is stored in Git.
+# See k8s/examples/secret.example.yaml for its shape.
