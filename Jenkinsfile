@@ -45,6 +45,8 @@ pipeline {
           docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
             -v "$WORKSPACE/app/backend:/app" -w /app node:24-alpine \
             sh -c "npm ci --no-audit --no-fund && npm test"
+          # lcov paths are relative to app/backend; SonarQube needs them relative to the repo root
+          sed -i 's#^SF:src#SF:app/backend/src#' app/backend/lcov.info
         '''
       }
       post {
@@ -56,7 +58,7 @@ pipeline {
       steps {
         withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
           // qualitygate.wait=true makes the scanner fail when the NSTC Gate fails
-          // (any blocker or critical issue), which fails this stage.
+          // (any blocker or critical issue, or new code under 80% coverage), which fails this stage.
           sh '''
             docker run --rm --network host -u "$(id -u):$(id -g)" \
               -e SONAR_HOST_URL="$SONAR_HOST_URL" -e SONAR_TOKEN="$SONAR_TOKEN" \
