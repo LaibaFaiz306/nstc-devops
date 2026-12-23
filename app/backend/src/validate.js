@@ -22,9 +22,29 @@ function toId(v) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+function matches(re) {
+  return (v) => typeof v === 'string' && re.test(v);
+}
+
+// Each rule: the field to check, a test that must pass, and the message shown when it fails.
+const RULES = [
+  ['fullName', matches(NAME_RE), 'Full name must be 3-80 letters'],
+  ['fatherName', matches(NAME_RE), "Father's name must be 3-80 letters"],
+  ['cnic', matches(CNIC_RE), 'CNIC must look like 12345-1234567-1'],
+  ['email', (v) => matches(EMAIL_RE)(v) && v.length <= 120, 'Email address is not valid'],
+  ['phone', matches(PHONE_RE), 'Phone must look like 0300-1234567'],
+  ['category', (v) => CATEGORIES.includes(v), 'Choose a valid subject group'],
+  ['centreId', Boolean, 'Choose a test centre'],
+  ['sessionId', Boolean, 'Choose an exam session'],
+];
+
+function normalisePhone(phone) {
+  if (matches(PHONE_RE)(phone) && !phone.includes('-')) return `${phone.slice(0, 4)}-${phone.slice(4)}`;
+  return phone;
+}
+
 function validateRegistration(body) {
   const b = body || {};
-  const errors = [];
   const value = {
     fullName: clean(b.fullName),
     fatherName: clean(b.fatherName),
@@ -35,19 +55,8 @@ function validateRegistration(body) {
     centreId: toId(b.centreId),
     sessionId: toId(b.sessionId),
   };
-
-  if (!value.fullName || !NAME_RE.test(value.fullName)) errors.push('Full name must be 3-80 letters');
-  if (!value.fatherName || !NAME_RE.test(value.fatherName)) errors.push("Father's name must be 3-80 letters");
-  if (!value.cnic || !CNIC_RE.test(value.cnic)) errors.push('CNIC must look like 12345-1234567-1');
-  if (!value.email || value.email.length > 120 || !EMAIL_RE.test(value.email)) errors.push('Email address is not valid');
-  if (!value.phone || !PHONE_RE.test(value.phone)) errors.push('Phone must look like 0300-1234567');
-  if (!CATEGORIES.includes(value.category)) errors.push('Choose a valid subject group');
-  if (!value.centreId) errors.push('Choose a test centre');
-  if (!value.sessionId) errors.push('Choose an exam session');
-
-  if (value.phone && PHONE_RE.test(value.phone) && !value.phone.includes('-')) {
-    value.phone = `${value.phone.slice(0, 4)}-${value.phone.slice(4)}`;
-  }
+  const errors = RULES.filter(([field, ok]) => !ok(value[field])).map(([, , message]) => message);
+  value.phone = normalisePhone(value.phone);
   return { errors, value };
 }
 
