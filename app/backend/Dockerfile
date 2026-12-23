@@ -8,6 +8,8 @@ FROM node:24-alpine
 LABEL org.opencontainers.image.title="nstc-backend" \
       org.opencontainers.image.description="NSTC exam registration - REST API"
 ENV NODE_ENV=production PORT=3000
+# Apply OS security fixes released after the base image was built (keeps Trivy green)
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
