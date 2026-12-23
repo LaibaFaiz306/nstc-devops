@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check Status | NSTC Exam Registration</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/index.html">
+        <span class="logo">NSTC</span>
+        <span><strong>NSTC Exam Registration</strong><small>National Scholastic Test Centre</small></span>
+      </a>
+      <nav>
+        <a href="/index.html">Home</a>
+        <a href="/register.html">Register</a>
+        <a href="/status.html">Check Status</a>
+        <a href="/admin.html">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Check registration status</h1>
+    <form id="status-form" class="panel" novalidate>
+      <label for="cnic">CNIC / B-Form number</label>
+      <input id="cnic" name="cnic" placeholder="12345-1234567-1" maxlength="15" required>
+      <p><button class="btn" type="submit" data-testid="status-submit">Check status</button></p>
+    </form>
+    <div id="msg" class="hidden" data-testid="status-msg"></div>
+    <div id="results" class="grid" data-testid="status-results"></div>
+  </main>
+
+  <footer>NSTC Exam Registration &middot; 3-tier DevOps project</footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/status.js"></script>
+</body>
+</html>

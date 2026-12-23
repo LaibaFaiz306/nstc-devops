@@ -1,0 +1,89 @@
+# Jenkins with all plugins, credentials and the pipeline job defined as code (JCasC).
+- name: Jenkins home on the host (same path inside the container, so "docker run -v $WORKSPACE" works)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    mode: "0750"
+  loop:
+    - "{{ jenkins_home }}"
+    - "{{ jenkins_home }}/casc"
+    - "{{ jenkins_home }}/nstc-secrets"
+
+- name: Create the Jenkins deploy SSH key
+  ansible.builtin.command: >
+    ssh-keygen -t ed25519 -N "" -C jenkins-deploy -f {{ jenkins_home }}/nstc-secrets/deploy_key
+  args:
+    creates: "{{ jenkins_home }}/nstc-secrets/deploy_key"
+
+- name: Hand the deploy key to the Jenkins user
+  ansible.builtin.file:
+    path: "{{ jenkins_home }}/nstc-secrets/{{ item }}"
+    owner: "1000"
+    group: "1000"
+    mode: "0600"
+  loop: [deploy_key, deploy_key.pub]
+
+- name: Read the deploy public key
+  ansible.builtin.slurp:
+    src: "{{ jenkins_home }}/nstc-secrets/deploy_key.pub"
+  register: deploy_pub
+
+- name: Remember the public key for the app server play
+  ansible.builtin.set_fact:
+    jenkins_deploy_pubkey: "{{ deploy_pub.content | b64decode | trim }}"
+
+- name: Copy the Jenkins image build files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../ci/jenkins/"
+    dest: /opt/jenkins-image/
+    mode: "0644"
+
+- name: Build the custom Jenkins image (Docker CLI, AWS CLI, plugins)
+  community.docker.docker_image_build:
+    name: nstc/jenkins
+    tag: latest
+    path: /opt/jenkins-image
+    rebuild: always
+  register: jenkins_image
+
+- name: Write the Jenkins configuration-as-code file
+  ansible.builtin.template:
+    src: jenkins.yaml.j2
+    dest: "{{ jenkins_home }}/casc/jenkins.yaml"
+    owner: "1000"
+    group: "1000"
+    mode: "0600"
+  register: casc
+
+- name: Find the docker group id
+  ansible.builtin.getent:
+    database: group
+    key: docker
+
+- name: Run Jenkins
+  community.docker.docker_container:
+    name: jenkins
+    image: nstc/jenkins:latest
+    restart_policy: unless-stopped
+    recreate: "{{ casc.changed or jenkins_image.changed }}"
+    groups: ["{{ getent_group.docker[1] }}"]
+    network_mode: host
+    env:
+      JENKINS_ADMIN_PASSWORD: "{{ jenkins_admin_pw }}"
+      CASC_JENKINS_CONFIG: "{{ jenkins_home }}/casc/jenkins.yaml"
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx1g"
+      AWS_REGION: "{{ aws_region }}"
+    volumes:
+      - "{{ jenkins_home }}:{{ jenkins_home }}"
+      - /var/run/docker.sock:/var/run/docker.sock
+  no_log: true
+
+- name: Wait for Jenkins to answer
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/login
+  register: jenkins_up
+  until: jenkins_up.status == 200
+  retries: 60
+  delay: 5

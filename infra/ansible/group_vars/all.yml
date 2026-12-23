@@ -1,0 +1,19 @@
+# Non-secret settings shared by all roles.
+project: nstc
+devops_user: nstcops
+timezone: Asia/Karachi
+
+node_exporter_image: prom/node-exporter:v1.8.2
+cadvisor_image: gcr.io/cadvisor/cadvisor:v0.49.1
+cadvisor_port: 8088
+
+sonarqube_image: sonarqube:9.9-community
+jenkins_home: /var/jenkins_home
+
+minikube_cpus: 2
+minikube_memory_mb: 2600
+
+prometheus_image: prom/prometheus:v2.55.1
+alertmanager_image: prom/alertmanager:v0.27.0
+grafana_image: grafana/grafana:11.3.1
+blackbox_image: prom/blackbox-exporter:v0.25.0

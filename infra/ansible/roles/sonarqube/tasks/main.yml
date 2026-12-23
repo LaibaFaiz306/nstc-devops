@@ -1,0 +1,145 @@
+# SonarQube (code quality + security) in Docker on the CI/CD server.
+- name: Kernel settings SonarQube's search engine needs
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-sonarqube.conf
+  loop:
+    - { key: vm.max_map_count, value: "524288" }
+    - { key: fs.file-max, value: "131072" }
+
+- name: Run SonarQube
+  community.docker.docker_container:
+    name: sonarqube
+    image: "{{ sonarqube_image }}"
+    restart_policy: unless-stopped
+    published_ports: ["9000:9000"]
+    env:
+      SONAR_WEB_JAVAADDITIONALOPTS: "-Xmx512m"
+    ulimits: ["nofile:131072:131072"]
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
+- name: Wait for SonarQube to be up
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/system/status
+    return_content: true
+  register: sonar_status
+  until: sonar_status.json is defined and sonar_status.json.status == 'UP'
+  retries: 60
+  delay: 10
+
+- name: Check whether the generated admin password already works
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/authentication/validate
+    user: admin
+    password: "{{ sonar_admin_pw }}"
+    force_basic_auth: true
+  register: sonar_auth
+
+- name: Replace the default admin password
+  when: not sonar_auth.json.valid
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/users/change_password
+    method: POST
+    user: admin
+    password: admin
+    force_basic_auth: true
+    body_format: form-urlencoded
+    body: { login: admin, previousPassword: admin, password: "{{ sonar_admin_pw }}" }
+    status_code: [204]
+  no_log: true
+
+- name: Look for the NSTC quality gate
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/qualitygates/list
+    user: admin
+    password: "{{ sonar_admin_pw }}"
+    force_basic_auth: true
+  register: gates
+  no_log: true
+
+- name: Create the NSTC quality gate (fails on any blocker or critical issue)
+  when: gates.json.qualitygates | selectattr('name', 'equalto', 'NSTC Gate') | list | length == 0
+  block:
+    - name: Create gate
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9000/api/qualitygates/create
+        method: POST
+        user: admin
+        password: "{{ sonar_admin_pw }}"
+        force_basic_auth: true
+        body_format: form-urlencoded
+        body: { name: NSTC Gate }
+      no_log: true
+    - name: Add conditions to the gate
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9000/api/qualitygates/create_condition
+        method: POST
+        user: admin
+        password: "{{ sonar_admin_pw }}"
+        force_basic_auth: true
+        body_format: form-urlencoded
+        body: { gateName: NSTC Gate, metric: "{{ item }}", op: GT, error: "0" }
+      loop: [blocker_violations, critical_violations]
+      no_log: true
+    - name: Make it the default gate
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9000/api/qualitygates/set_as_default
+        method: POST
+        user: admin
+        password: "{{ sonar_admin_pw }}"
+        force_basic_auth: true
+        body_format: form-urlencoded
+        body: { name: NSTC Gate }
+        status_code: [204]
+      no_log: true
+
+- name: Folder for secrets handed to Jenkins
+  ansible.builtin.file:
+    path: "{{ jenkins_home }}/nstc-secrets"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    mode: "0700"
+
+- name: Check for an existing Jenkins token
+  ansible.builtin.stat:
+    path: "{{ jenkins_home }}/nstc-secrets/sonar_token"
+  register: sonar_token_file
+
+- name: Generate a SonarQube token for Jenkins
+  when: not sonar_token_file.stat.exists
+  block:
+    - name: Remove an old token with the same name
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9000/api/user_tokens/revoke
+        method: POST
+        user: admin
+        password: "{{ sonar_admin_pw }}"
+        force_basic_auth: true
+        body_format: form-urlencoded
+        body: { name: jenkins }
+        status_code: [204, 400, 404]
+      no_log: true
+    - name: Create token
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9000/api/user_tokens/generate
+        method: POST
+        user: admin
+        password: "{{ sonar_admin_pw }}"
+        force_basic_auth: true
+        body_format: form-urlencoded
+        body: { name: jenkins }
+      register: sonar_token
+      no_log: true
+    - name: Save token for Jenkins
+      ansible.builtin.copy:
+        dest: "{{ jenkins_home }}/nstc-secrets/sonar_token"
+        content: "{{ sonar_token.json.token }}"
+        owner: "1000"
+        group: "1000"
+        mode: "0600"
+      no_log: true

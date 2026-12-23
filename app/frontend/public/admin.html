@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | NSTC Exam Registration</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/index.html">
+        <span class="logo">NSTC</span>
+        <span><strong>NSTC Exam Registration</strong><small>National Scholastic Test Centre</small></span>
+      </a>
+      <nav>
+        <a href="/index.html">Home</a>
+        <a href="/register.html">Register</a>
+        <a href="/status.html">Check Status</a>
+        <a href="/admin.html">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Admin dashboard</h1>
+
+    <form id="login-form" class="panel" novalidate>
+      <label for="token">Admin token</label>
+      <input id="token" name="token" type="password" autocomplete="current-password" required>
+      <p><button class="btn" type="submit" data-testid="admin-login">Open dashboard</button></p>
+      <div id="login-msg" class="hidden"></div>
+    </form>
+
+    <section id="dashboard" class="hidden" data-testid="dashboard">
+      <div class="stats">
+        <div class="stat"><span>Total registrations</span><b id="s-total" data-testid="stat-total">0</b></div>
+        <div class="stat"><span>Confirmed</span><b id="s-confirmed" data-testid="stat-confirmed">0</b></div>
+        <div class="stat"><span>Fee pending</span><b id="s-pending">0</b></div>
+      </div>
+      <p>
+        <label for="filter" style="display:inline">Show </label>
+        <select id="filter" style="width:auto">
+          <option value="">All</option>
+          <option value="PENDING">Fee pending</option>
+          <option value="CONFIRMED">Confirmed</option>
+        </select>
+        <button class="btn small" id="logout" type="button">Log out</button>
+      </p>
+      <table>
+        <thead>
+          <tr><th>Reg. no</th><th>Name</th><th>CNIC</th><th>Session</th><th>Centre</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="rows" data-testid="admin-rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>NSTC Exam Registration &middot; 3-tier DevOps project</footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
