@@ -11,6 +11,12 @@ LABEL org.opencontainers.image.title="nstc-frontend" \
 ENV BACKEND_URL=http://backend:3000 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 
+# Apply OS security fixes released after the base image was built
+# (Trivy blocks the build on fixable CRITICAL CVEs), then drop back to the non-root user.
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 COPY --chown=nginx:nginx nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chown=nginx:nginx public/ /usr/share/nginx/html/
 
