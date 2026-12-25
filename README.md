@@ -49,6 +49,19 @@ flowchart LR
   user([Applicant]) -->|http| nginx
 ```
 
+![Architecture diagram](docs/screenshots/00-architecture.png)
+
+## Screenshots (taken on the live AWS setup)
+
+| | |
+|---|---|
+| ![Jenkins stage view](docs/screenshots/05-03-jenkins-stage-view.png) Jenkins pipeline, build #8 green on every stage | ![SonarQube gate](docs/screenshots/08-05-sonarqube-gate-passed.png) SonarQube quality gate passed |
+| ![Trivy blocks a PR](docs/screenshots/08-01-trivy-blocks-pr.png) Trivy blocks a PR with CRITICAL CVEs | ![HPA](docs/screenshots/03-05-autoscaling-hpa.png) HPA scales the backend 2 → 6 pods |
+| ![Grafana](docs/screenshots/07-02-grafana-dashboard.png) Grafana dashboard on the monitoring server | ![Alert](docs/screenshots/07-04-alert-firing-prometheus.png) WebsiteDown alert firing |
+| ![Registration slip](docs/screenshots/09-03-registration-slip.png) Registration slip | ![Admin](docs/screenshots/09-06-fee-confirmed.png) Admin confirms the fee, roll number issued |
+
+All screenshots are in [`docs/screenshots`](docs/screenshots).
+
 ## How the work maps to the 8 modules
 
 | # | Module | Where |
@@ -62,7 +75,9 @@ flowchart LR
 | 7 | Monitoring | `monitoring/` on its **own server**: Prometheus, Grafana dashboards, Alertmanager, Blackbox, node-exporter, cAdvisor, 7 alert rules |
 | 8 | DevSecOps | **SonarQube** with a quality gate that fails on blocker/critical issues, and **Trivy**, which fails on fixable CRITICAL CVEs. Both are pipeline stages |
 
-## Run it on your own machine
+## Optional: quick local check for developers
+
+The project itself runs entirely on AWS servers (EC2 and ECS); no desktop apps are needed. Developers who have the Docker engine can still try the stack quickly:
 
 ```bash
 docker compose up -d --build        # all three tiers
@@ -111,7 +126,7 @@ Terraform writes these files into `secrets/`, which Git ignores:
 |---------|-----|-------|
 | Website (Kubernetes) | `http://<app-ip>` | – |
 | Website (Docker Compose) | `http://<app-ip>:8080` | – |
-| Website (ECS) | printed by the Jenkins "Deploy to AWS ECS" stage | – |
+| Website (ECS) | printed by the Jenkins "Deploy to AWS ECS" stage (and saved as the `ecs-url.txt` build artifact). It changes on every deploy because there is no load balancer, to stay in the free tier | – |
 | Jenkins | `http://<cicd-ip>:8080` | `admin` / `jenkins_admin_pw` |
 | SonarQube | `http://<cicd-ip>:9000` | `admin` / `sonar_admin_pw` |
 | Grafana | `http://<monitoring-ip>:3000` | `admin` / `grafana_admin_pw` |
