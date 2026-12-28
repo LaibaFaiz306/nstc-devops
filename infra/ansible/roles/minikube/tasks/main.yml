@@ -61,11 +61,45 @@
   ansible.builtin.debug:
     var: nodes.stdout_lines
 
+# Pod monitoring: kube-state-metrics and a read-only account for the kubelet's pod metrics.
+- name: Copy the pod monitoring manifest
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../k8s/50-monitoring.yaml"
+    dest: /home/ubuntu/nstc-pod-monitoring.yaml
+    owner: ubuntu
+    mode: "0644"
+
+- name: Apply the pod monitoring manifest
+  become_user: ubuntu
+  ansible.builtin.command: kubectl apply -f /home/ubuntu/nstc-pod-monitoring.yaml
+  register: pod_mon
+  changed_when: "'created' in pod_mon.stdout or 'configured' in pod_mon.stdout"
+
 # Minikube's NodePorts live on the minikube container's IP. Nginx on the host forwards
-# port 80 (website) and 30091 (backend metrics for Prometheus) to it.
+# port 80 (website), 30091 (backend metrics), 30092 (kube-state-metrics) and
+# 30093 (pod CPU and memory from the kubelet) to it. Only the VPC can reach 3009x.
 - name: Install Nginx as the host reverse proxy
   ansible.builtin.apt:
     name: nginx
+
+- name: Read the kubelet metrics token
+  become_user: ubuntu
+  ansible.builtin.shell: kubectl -n nstc-monitoring get secret kubelet-metrics-token -o jsonpath='{.data.token}' | base64 -d
+  register: kubelet_token
+  until: kubelet_token.stdout | length > 0
+  retries: 10
+  delay: 3
+  changed_when: false
+  no_log: true
+
+- name: Save the token for Nginx (only root can read it)
+  ansible.builtin.copy:
+    dest: /etc/nginx/nstc-kubelet-auth.conf
+    mode: "0600"
+    content: |
+      proxy_set_header Authorization "Bearer {{ kubelet_token.stdout }}";
+  register: kubelet_auth
+  no_log: true
 
 - name: Configure the reverse proxy
   ansible.builtin.copy:
@@ -87,6 +121,19 @@
           listen {{ app_private_ip }}:30091;
           location / { proxy_pass http://{{ minikube_ip.stdout }}:30091; }
       }
+      server {
+          listen {{ app_private_ip }}:30092;
+          location / { proxy_pass http://{{ minikube_ip.stdout }}:30092; }
+      }
+      server {
+          listen {{ app_private_ip }}:30093;
+          location = /metrics/cadvisor {
+              include /etc/nginx/nstc-kubelet-auth.conf;
+              proxy_ssl_verify off;
+              proxy_pass https://{{ minikube_ip.stdout }}:10250;
+          }
+          location / { return 404; }
+      }
   register: proxy_conf
 
 - name: Turn on the NSTC site
@@ -103,5 +150,5 @@
 - name: Reload Nginx
   ansible.builtin.service:
     name: nginx
-    state: "{{ 'restarted' if proxy_conf.changed else 'started' }}"
+    state: "{{ 'restarted' if (proxy_conf.changed or kubelet_auth.changed) else 'started' }}"
     enabled: true

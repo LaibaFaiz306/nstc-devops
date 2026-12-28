@@ -43,6 +43,19 @@ scrape_configs:
       - targets: ["{{ app_private_ip }}:30091"]
         labels: { server: app, deployment: kubernetes }
 
+  # Kubernetes objects: status of every pod, deployment and HPA (kube-state-metrics)
+  - job_name: kube-state-metrics
+    static_configs:
+      - targets: ["{{ app_private_ip }}:30092"]
+        labels: { server: app }
+
+  # Pod CPU and memory, read from the kubelet inside Minikube
+  - job_name: kubernetes-pods
+    metrics_path: /metrics/cadvisor
+    static_configs:
+      - targets: ["{{ app_private_ip }}:30093"]
+        labels: { server: app }
+
   # Jenkins metrics (Prometheus plugin)
   - job_name: jenkins
     metrics_path: /prometheus/
